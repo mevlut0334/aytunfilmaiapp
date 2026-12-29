@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/api.dart';
 import 'core/config.dart';
 import 'core/storage.dart';
+import 'features/account/account_api.dart';
 
 void main() {
   runApp(const MyApp());
@@ -21,35 +22,38 @@ class MyApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppConfig.backgroundColor,
       ),
-      home: const PingScreen(),
+      home: const StartScreen(),
     );
   }
 }
 
-/// Geçici ekran: sunucu bağlantısını denemek için.
-class PingScreen extends StatefulWidget {
-  const PingScreen({super.key});
+/// Geçici ekran: misafir girişini denemek için.
+class StartScreen extends StatefulWidget {
+  const StartScreen({super.key});
 
   @override
-  State<PingScreen> createState() => _PingScreenState();
+  State<StartScreen> createState() => _StartScreenState();
 }
 
-class _PingScreenState extends State<PingScreen> {
-  final _api = Api(AppStorage());
-  String _result = 'Bağlanıyor...';
+class _StartScreenState extends State<StartScreen> {
+  final _storage = AppStorage();
+  late final _account = AccountApi(Api(_storage), _storage);
+  String _result = 'Giriş yapılıyor...';
 
   @override
   void initState() {
     super.initState();
-    _ping();
+    _signIn();
   }
 
-  Future<void> _ping() async {
+  Future<void> _signIn() async {
     String result;
 
     try {
-      final response = await _api.dio.get('/ping');
-      result = 'Bağlandı\n${response.data}';
+      final viewer = await _account.signIn();
+      result = viewer.isGuest
+          ? 'Misafir olarak giriş yapıldı'
+          : 'Giriş yapıldı\n${viewer.email}';
     } on DioException catch (e) {
       result = 'Hata\n${e.response?.data ?? e.message}';
     }
