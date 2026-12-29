@@ -39,10 +39,31 @@ class HomeSection {
   final List<Series> series;
 }
 
+/// Ana sayfanın üstündeki reklam görseli.
+class Slide {
+  const Slide({required this.imageUrl, required this.linkUrl});
+
+  factory Slide.fromJson(Map<String, dynamic> json) => Slide(
+        imageUrl: json['image_url'] as String,
+        linkUrl: json['link_url'] as String,
+      );
+
+  final String imageUrl;
+  final String linkUrl;
+}
+
 class HomeApi {
   HomeApi(this._api);
 
   final Api _api;
+
+  Future<List<Slide>> slides() async {
+    final response = await _api.dio.get('/slides');
+
+    return (response.data['data'] as List)
+        .map((item) => Slide.fromJson(item))
+        .toList();
+  }
 
   Future<List<HomeSection>> sections() async {
     final response = await _api.dio.get('/home');

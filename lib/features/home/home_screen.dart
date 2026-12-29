@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/texts.dart';
@@ -15,7 +16,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final Future<List<HomeSection>> _sections = widget.api.sections();
+  /// Slaytlar ve satırlar aynı anda istenir.
+  late final Future<(List<Slide>, List<HomeSection>)> _home =
+      (widget.api.slides(), widget.api.sections()).wait;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +30,8 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(color: AppConfig.accentColor),
         ),
       ),
-      body: FutureBuilder<List<HomeSection>>(
-        future: _sections,
+      body: FutureBuilder<(List<Slide>, List<HomeSection>)>(
+        future: _home,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
@@ -40,12 +43,53 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }
 
+          final (slides, sections) = snapshot.data!;
+
           return ListView(
-            children: snapshot.data!.map(_section).toList(),
+            children: [
+              if (slides.isNotEmpty) _slider(slides),
+              ...sections.map(_section),
+            ],
           );
         },
       ),
     );
+  }
+
+  /// Yana kaydırılan reklam görselleri.
+  Widget _slider(List<Slide> slides) {
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: PageView.builder(
+        itemCount: slides.length,
+        itemBuilder: (_, index) => _slide(slides[index]),
+      ),
+    );
+  }
+
+  Widget _slide(Slide slide) {
+    return GestureDetector(
+      onTap: () => _openLink(slide.linkUrl),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: CachedNetworkImage(
+            imageUrl: slide.imageUrl,
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Linki telefonun tarayıcısında ya da ilgili uygulamada açar.
+  Future<void> _openLink(String link) async {
+    final uri = Uri.tryParse(link);
+
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   /// Satır başlığı ve yana kaydırılan afişler.
