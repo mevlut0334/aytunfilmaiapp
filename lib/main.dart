@@ -6,6 +6,8 @@ import 'core/config.dart';
 import 'core/storage.dart';
 import 'core/texts.dart';
 import 'features/account/account_api.dart';
+import 'features/home/home_api.dart';
+import 'features/home/home_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -28,7 +30,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Geçici ekran: giriş ve metinleri denemek için.
+/// Açılış: giriş yapar, metinleri alır, sonra ana sayfayı gösterir.
 class StartScreen extends StatefulWidget {
   const StartScreen({super.key});
 
@@ -40,7 +42,8 @@ class _StartScreenState extends State<StartScreen> {
   final _storage = AppStorage();
   late final _api = Api(_storage);
   late final _account = AccountApi(_api, _storage);
-  String? _result;
+  bool _ready = false;
+  String? _error;
 
   @override
   void initState() {
@@ -49,8 +52,6 @@ class _StartScreenState extends State<StartScreen> {
   }
 
   Future<void> _start() async {
-    String result;
-
     try {
       final viewer = await _account.signIn();
 
@@ -58,34 +59,29 @@ class _StartScreenState extends State<StartScreen> {
       _api.language = viewer.language ?? _api.language;
       await Texts.load(_api);
 
-      result = viewer.isGuest
-          ? Texts.get('guest.signed_in')
-          : '${viewer.email}';
+      _ready = true;
     } on DioException catch (e) {
-      result = '${e.response?.data ?? e.message}';
+      _error = '${e.response?.data ?? e.message}';
     }
 
     if (mounted) {
-      setState(() => _result = result);
+      setState(() {});
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_ready) {
+      return HomeScreen(api: HomeApi(_api));
+    }
+
     return Scaffold(
       body: Center(
-        child: _result == null
+        child: _error == null
             ? CircularProgressIndicator(color: AppConfig.accentColor)
             : Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  _result!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppConfig.accentColor,
-                    fontSize: 18,
-                  ),
-                ),
+                child: Text(_error!, textAlign: TextAlign.center),
               ),
       ),
     );
