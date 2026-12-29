@@ -8,6 +8,7 @@ import 'core/texts.dart';
 import 'features/account/account_api.dart';
 import 'features/home/home_api.dart';
 import 'features/home/home_screen.dart';
+import 'features/series/series_api.dart';
 
 void main() {
   runApp(const MyApp());
@@ -72,7 +73,7 @@ class _StartScreenState extends State<StartScreen> {
   @override
   Widget build(BuildContext context) {
     if (_ready) {
-      return HomeScreen(api: HomeApi(_api));
+      return HomeScreen(api: HomeApi(_api), seriesApi: SeriesApi(_api));
     }
 
     return Scaffold(

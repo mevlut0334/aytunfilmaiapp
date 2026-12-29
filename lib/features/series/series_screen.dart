@@ -1,0 +1,142 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/config.dart';
+import 'series_api.dart';
+
+class SeriesScreen extends StatefulWidget {
+  const SeriesScreen({super.key, required this.api, required this.seriesId});
+
+  final SeriesApi api;
+  final int seriesId;
+
+  @override
+  State<SeriesScreen> createState() => _SeriesScreenState();
+}
+
+class _SeriesScreenState extends State<SeriesScreen> {
+  late final Future<SeriesDetail> _series = widget.api.detail(widget.seriesId);
+
+  /// Seçili sezonun listedeki sırası.
+  int _selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: AppConfig.backgroundColor),
+      body: FutureBuilder<SeriesDetail>(
+        future: _series,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(child: Text('${snapshot.error}'));
+          }
+
+          if (!snapshot.hasData) {
+            return Center(
+              child: CircularProgressIndicator(color: AppConfig.accentColor),
+            );
+          }
+
+          return _content(snapshot.data!);
+        },
+      ),
+    );
+  }
+
+  Widget _content(SeriesDetail series) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        _cover(series.coverUrl),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                series.title ?? '',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                series.description ?? '',
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
+        if (series.seasons.isNotEmpty) ...[
+          _seasonTabs(series.seasons),
+          const SizedBox(height: 8),
+          ...series.seasons[_selected].episodes.map(_episode),
+        ],
+      ],
+    );
+  }
+
+  /// Yatay (16:9) görsel.
+  Widget _cover(String? url) {
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: url == null
+          ? const ColoredBox(color: Colors.white12)
+          : CachedNetworkImage(imageUrl: url, fit: BoxFit.cover),
+    );
+  }
+
+  /// Yan yana sezon düğmeleri; sığmazsa yana kaydırılır.
+  Widget _seasonTabs(List<Season> seasons) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          for (var i = 0; i < seasons.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(seasons[i].title ?? '${seasons[i].number}'),
+                selected: i == _selected,
+                showCheckmark: false,
+                selectedColor: AppConfig.accentColor,
+                labelStyle: TextStyle(
+                  color: i == _selected
+                      ? AppConfig.backgroundColor
+                      : Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+                onSelected: (_) => setState(() => _selected = i),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _episode(Episode episode) {
+    final duration = _duration(episode.durationSeconds);
+
+    return ListTile(
+      leading: SizedBox(width: 96, child: _cover(episode.coverUrl)),
+      title: Text(episode.title ?? '${episode.number}'),
+      subtitle: duration == null ? null : Text(duration),
+      trailing: episode.isPremium
+          ? Icon(Icons.lock, color: AppConfig.accentColor)
+          : null,
+    );
+  }
+
+  /// Saniyeyi dakika:saniye biçimine çevirir.
+  String? _duration(int? seconds) {
+    if (seconds == null) {
+      return null;
+    }
+
+    final rest = '${seconds % 60}'.padLeft(2, '0');
+
+    return '${seconds ~/ 60}:$rest';
+  }
+}

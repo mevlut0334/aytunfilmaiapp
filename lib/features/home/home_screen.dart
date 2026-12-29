@@ -4,12 +4,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/texts.dart';
+import '../series/series_api.dart';
+import '../series/series_screen.dart';
 import 'home_api.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api});
+  const HomeScreen({super.key, required this.api, required this.seriesApi});
 
   final HomeApi api;
+  final SeriesApi seriesApi;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -92,6 +95,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openSeries(int id) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SeriesScreen(api: widget.seriesApi, seriesId: id),
+      ),
+    );
+  }
+
   /// Satır başlığı ve yana kaydırılan afişler.
   Widget _section(HomeSection section) {
     return Column(
@@ -111,7 +122,10 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: section.series.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, index) => _poster(section.series[index]),
+            itemBuilder: (_, index) => GestureDetector(
+              onTap: () => _openSeries(section.series[index].id),
+              child: _poster(section.series[index]),
+            ),
           ),
         ),
       ],
