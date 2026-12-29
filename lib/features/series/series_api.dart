@@ -88,6 +88,9 @@ class SeriesApi {
 
   final Api _api;
 
+  /// Panelde seçili varsayılan dil; bir kez sorulur.
+  String? _defaultLanguage;
+
   Future<SeriesDetail> detail(int id) async {
     final response = await _api.dio.get('/series/$id');
 
@@ -97,17 +100,20 @@ class SeriesApi {
   /// Bölümü açar (puan burada düşer) ve bütün dillerdeki videoları döndürür.
   /// İlk sıradaki video oynatılacak olandır.
   Future<List<Video>> open(int episodeId) async {
+    // Puan düşmeden önce sorulur; hata olursa izleyici puan kaybetmez.
+    final fallback = _defaultLanguage ??= await _fetchDefaultLanguage();
+
     final response = await _api.dio.post('/episodes/$episodeId/open');
     final videos = (response.data['data']['videos'] as List)
         .map((item) => Video.fromJson(item))
         .toList();
 
-    // Önce uygulamanın dili, yoksa Türkçe, o da yoksa ilk video.
+    // Önce uygulamanın dili, yoksa varsayılan dil, o da yoksa ilk video.
     final language = _api.language.split('-').first;
     var index = videos.indexWhere((video) => video.language == language);
 
     if (index < 0) {
-      index = videos.indexWhere((video) => video.language == 'tr');
+      index = videos.indexWhere((video) => video.language == fallback);
     }
 
     if (index > 0) {
@@ -115,5 +121,13 @@ class SeriesApi {
     }
 
     return videos;
+  }
+
+  Future<String> _fetchDefaultLanguage() async {
+    final response = await _api.dio.get('/languages');
+    final languages = response.data['data'] as List;
+
+    return languages.firstWhere((item) => item['is_default'] == true)['code']
+        as String;
   }
 }
