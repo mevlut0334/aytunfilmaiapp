@@ -3,19 +3,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/config.dart';
+import 'series_api.dart';
 
 /// Videoyu yatay ve tam ekran oynatır.
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.url});
+  const PlayerScreen({super.key, required this.videos});
 
-  final String url;
+  /// Bölümün bütün dillerdeki videoları; ilki ilk oynatılandır.
+  final List<Video> videos;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  late final _video = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+  late Video _selected = widget.videos.first;
+  late VideoPlayerController _video = _controller(_selected);
   bool _controls = true;
   String? _error;
 
@@ -29,23 +32,61 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
-    _start();
+    _start(Duration.zero);
   }
 
-  Future<void> _start() async {
-    try {
-      await _video.initialize();
+  VideoPlayerController _controller(Video video) {
+    return VideoPlayerController.networkUrl(Uri.parse(video.url));
+  }
 
-      if (mounted) {
-        await _video.play();
+  /// Videoyu hazırlar ve verilen yerden başlatır.
+  Future<void> _start(Duration position) async {
+    final video = _video;
+
+    try {
+      await video.initialize();
+
+      // Beklerken ekran kapanmış ya da dil yeniden değişmiş olabilir.
+      if (!mounted || video != _video) {
+        return;
       }
+
+      await video.seekTo(position);
+      await video.play();
     } catch (e) {
-      _error = '$e';
+      if (video == _video) {
+        _error = '$e';
+      }
     }
 
     if (mounted) {
       setState(() {});
     }
+  }
+
+  /// Dili değiştirir; video kaldığı yerden devam eder.
+  void _changeLanguage(Video video) {
+    if (video == _selected) {
+      return;
+    }
+
+    final old = _video;
+
+    // Önceki dil henüz yüklenmediyse konumu sıfırdır.
+    if (!old.value.isInitialized && _error == null) {
+      return;
+    }
+
+    final position = old.value.position;
+
+    setState(() {
+      _selected = video;
+      _video = _controller(video);
+      _error = null;
+    });
+
+    old.dispose();
+    _start(position);
   }
 
   @override
@@ -112,6 +153,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
+          if (widget.videos.length > 1)
+            Positioned(right: 8, top: 8, child: _languageButton()),
           if (_video.value.isInitialized) ...[
             Center(
               child: ValueListenableBuilder(
@@ -136,6 +179,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
               bottom: 16,
               child: VideoProgressIndicator(
                 _video,
+                // Dil değişince çubuk yeni videoya bağlansın.
+                key: ValueKey(_video),
                 allowScrubbing: true,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 colors: VideoProgressColors(
@@ -146,6 +191,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _languageButton() {
+    return PopupMenuButton<Video>(
+      icon: const Icon(Icons.language, color: Colors.white),
+      initialValue: _selected,
+      onSelected: _changeLanguage,
+      itemBuilder: (_) => [
+        for (final video in widget.videos)
+          PopupMenuItem(
+            value: video,
+            child: Text(video.language.toUpperCase()),
+          ),
+      ],
     );
   }
 

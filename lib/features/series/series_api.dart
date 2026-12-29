@@ -70,6 +70,19 @@ class SeriesDetail {
   final List<Season> seasons;
 }
 
+/// Bir bölümün tek dildeki videosu.
+class Video {
+  const Video({required this.language, required this.url});
+
+  factory Video.fromJson(Map<String, dynamic> json) => Video(
+        language: json['language'] as String,
+        url: json['video_url'] as String,
+      );
+
+  final String language;
+  final String url;
+}
+
 class SeriesApi {
   SeriesApi(this._api);
 
@@ -81,26 +94,26 @@ class SeriesApi {
     return SeriesDetail.fromJson(response.data['data']);
   }
 
-  /// Bölümü açar (puan burada düşer) ve video linkini döndürür.
-  Future<String> open(int episodeId) async {
+  /// Bölümü açar (puan burada düşer) ve bütün dillerdeki videoları döndürür.
+  /// İlk sıradaki video oynatılacak olandır.
+  Future<List<Video>> open(int episodeId) async {
     final response = await _api.dio.post('/episodes/$episodeId/open');
-    final videos = response.data['data']['videos'] as List;
+    final videos = (response.data['data']['videos'] as List)
+        .map((item) => Video.fromJson(item))
+        .toList();
 
     // Önce uygulamanın dili, yoksa Türkçe, o da yoksa ilk video.
     final language = _api.language.split('-').first;
+    var index = videos.indexWhere((video) => video.language == language);
 
-    Map<String, dynamic>? find(String code) {
-      for (final video in videos) {
-        if (video['language'] == code) {
-          return video;
-        }
-      }
-
-      return null;
+    if (index < 0) {
+      index = videos.indexWhere((video) => video.language == 'tr');
     }
 
-    final video = find(language) ?? find('tr') ?? videos.first;
+    if (index > 0) {
+      videos.insert(0, videos.removeAt(index));
+    }
 
-    return video['video_url'] as String;
+    return videos;
   }
 }

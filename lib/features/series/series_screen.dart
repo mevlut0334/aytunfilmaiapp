@@ -57,11 +57,11 @@ class _SeriesScreenState extends State<SeriesScreen> {
     _opening = true;
 
     try {
-      final url = await widget.api.open(episode.id);
+      final videos = await widget.api.open(episode.id);
 
       if (mounted) {
         await Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => PlayerScreen(url: url)),
+          MaterialPageRoute(builder: (_) => PlayerScreen(videos: videos)),
         );
       }
     } on DioException catch (e) {
