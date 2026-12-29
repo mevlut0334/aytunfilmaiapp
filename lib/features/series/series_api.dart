@@ -80,4 +80,27 @@ class SeriesApi {
 
     return SeriesDetail.fromJson(response.data['data']);
   }
+
+  /// Bölümü açar (puan burada düşer) ve video linkini döndürür.
+  Future<String> open(int episodeId) async {
+    final response = await _api.dio.post('/episodes/$episodeId/open');
+    final videos = response.data['data']['videos'] as List;
+
+    // Önce uygulamanın dili, yoksa Türkçe, o da yoksa ilk video.
+    final language = _api.language.split('-').first;
+
+    Map<String, dynamic>? find(String code) {
+      for (final video in videos) {
+        if (video['language'] == code) {
+          return video;
+        }
+      }
+
+      return null;
+    }
+
+    final video = find(language) ?? find('tr') ?? videos.first;
+
+    return video['video_url'] as String;
+  }
 }

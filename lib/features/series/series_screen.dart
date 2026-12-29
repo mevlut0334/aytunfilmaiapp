@@ -1,7 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config.dart';
+import '../../core/texts.dart';
+import 'player_screen.dart';
 import 'series_api.dart';
 
 class SeriesScreen extends StatefulWidget {
@@ -19,6 +22,9 @@ class _SeriesScreenState extends State<SeriesScreen> {
 
   /// Seçili sezonun listedeki sırası.
   int _selected = 0;
+
+  /// Bölüm açılırken ikinci dokunuş ikinci kez puan düşürmesin.
+  bool _opening = false;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +47,38 @@ class _SeriesScreenState extends State<SeriesScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _play(Episode episode) async {
+    if (_opening) {
+      return;
+    }
+
+    _opening = true;
+
+    try {
+      final url = await widget.api.open(episode.id);
+
+      if (mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => PlayerScreen(url: url)),
+        );
+      }
+    } on DioException catch (e) {
+      final key = switch (e.response?.statusCode) {
+        402 => 'episode.insufficient_points',
+        403 => 'episode.premium_required',
+        _ => 'episode.open_failed',
+      };
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Texts.get(key))),
+        );
+      }
+    } finally {
+      _opening = false;
+    }
   }
 
   Widget _content(SeriesDetail series) {
@@ -120,6 +158,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
     final duration = _duration(episode.durationSeconds);
 
     return ListTile(
+      onTap: () => _play(episode),
       leading: SizedBox(width: 96, child: _cover(episode.coverUrl)),
       title: Text(episode.title ?? '${episode.number}'),
       subtitle: duration == null ? null : Text(duration),
