@@ -4,13 +4,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/config.dart';
 import '../../core/texts.dart';
+import '../points/ad_dialog.dart';
+import '../points/points_api.dart';
 import 'player_screen.dart';
 import 'series_api.dart';
 
 class SeriesScreen extends StatefulWidget {
-  const SeriesScreen({super.key, required this.api, required this.seriesId});
+  const SeriesScreen({
+    super.key,
+    required this.api,
+    required this.pointsApi,
+    required this.seriesId,
+  });
 
   final SeriesApi api;
+  final PointsApi pointsApi;
   final int seriesId;
 
   @override
@@ -65,7 +73,14 @@ class _SeriesScreenState extends State<SeriesScreen> {
         );
       }
     } on DioException catch (e) {
-      final key = switch (e.response?.statusCode) {
+      final status = e.response?.statusCode;
+
+      // Puan yetmiyorsa reklam penceresi açılır.
+      if (status == 402 && await _showAdDialog()) {
+        return;
+      }
+
+      final key = switch (status) {
         402 => 'episode.insufficient_points',
         403 => 'episode.premium_required',
         _ => 'episode.open_failed',
@@ -78,6 +93,25 @@ class _SeriesScreenState extends State<SeriesScreen> {
       }
     } finally {
       _opening = false;
+    }
+  }
+
+  /// Puan bilgisi alınamazsa false döner, yerine alt uyarı gösterilir.
+  Future<bool> _showAdDialog() async {
+    try {
+      final points = await widget.pointsApi.fetch();
+
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => AdDialog(api: widget.pointsApi, points: points),
+        );
+      }
+
+      return true;
+    } on DioException {
+      return false;
     }
   }
 

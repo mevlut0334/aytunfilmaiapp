@@ -4,15 +4,22 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/texts.dart';
+import '../points/points_api.dart';
 import '../series/series_api.dart';
 import '../series/series_screen.dart';
 import 'home_api.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api, required this.seriesApi});
+  const HomeScreen({
+    super.key,
+    required this.api,
+    required this.seriesApi,
+    required this.pointsApi,
+  });
 
   final HomeApi api;
   final SeriesApi seriesApi;
+  final PointsApi pointsApi;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -98,7 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openSeries(int id) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SeriesScreen(api: widget.seriesApi, seriesId: id),
+        builder: (_) => SeriesScreen(
+          api: widget.seriesApi,
+          pointsApi: widget.pointsApi,
+          seriesId: id,
+        ),
       ),
     );
   }

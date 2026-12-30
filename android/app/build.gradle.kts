@@ -1,8 +1,20 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// --dart-define-from-file ile verilen config.json değerleri (Flutter bunları base64 olarak iletir).
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.associate {
+            val pair = String(Base64.getDecoder().decode(it)).split("=", limit = 2)
+            pair[0] to pair.getOrElse(1) { "" }
+        }
+        ?: emptyMap()
 
 android {
     namespace = "com.aytunfilmai.kinora"
@@ -27,6 +39,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // AdMob uygulama kimliği; config.json verilmezse Google'ın test kimliği kullanılır.
+        manifestPlaceholders["admobAppId"] =
+            dartDefines["ADMOB_APP_ID_ANDROID"] ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {

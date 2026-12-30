@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/api.dart';
@@ -8,9 +9,15 @@ import 'core/texts.dart';
 import 'features/account/account_api.dart';
 import 'features/home/home_api.dart';
 import 'features/home/home_screen.dart';
+import 'features/points/points_api.dart';
 import 'features/series/series_api.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Reklam sistemi arka planda hazırlanır, açılışı bekletmez.
+  MobileAds.instance.initialize();
+
   runApp(const MyApp());
 }
 
@@ -73,7 +80,11 @@ class _StartScreenState extends State<StartScreen> {
   @override
   Widget build(BuildContext context) {
     if (_ready) {
-      return HomeScreen(api: HomeApi(_api), seriesApi: SeriesApi(_api));
+      return HomeScreen(
+        api: HomeApi(_api),
+        seriesApi: SeriesApi(_api),
+        pointsApi: PointsApi(_api),
+      );
     }
 
     return Scaffold(
