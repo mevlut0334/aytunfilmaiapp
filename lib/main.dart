@@ -13,6 +13,7 @@ import 'features/home/home_api.dart';
 import 'features/home/home_screen.dart';
 import 'features/list/list_api.dart';
 import 'features/points/points_api.dart';
+import 'features/search/search_api.dart';
 import 'features/series/series_api.dart';
 
 void main() {
@@ -101,6 +102,7 @@ class _StartScreenState extends State<StartScreen> {
         pointsApi: PointsApi(_api),
         listApi: ListApi(_api),
         categoryApi: CategoryApi(_api),
+        searchApi: SearchApi(_api),
         onAccount: _openAccount,
       );
     }

@@ -8,6 +8,8 @@ import '../category/category_screen.dart';
 import '../list/list_api.dart';
 import '../list/list_screen.dart';
 import '../points/points_api.dart';
+import '../search/search_api.dart';
+import '../search/search_screen.dart';
 import '../series/series_api.dart';
 import '../series/series_screen.dart';
 import 'home_api.dart';
@@ -21,6 +23,7 @@ class HomeScreen extends StatefulWidget {
     required this.pointsApi,
     required this.listApi,
     required this.categoryApi,
+    required this.searchApi,
     required this.onAccount,
   });
 
@@ -29,6 +32,7 @@ class HomeScreen extends StatefulWidget {
   final PointsApi pointsApi;
   final ListApi listApi;
   final CategoryApi categoryApi;
+  final SearchApi searchApi;
 
   /// Hesap ekranını açar.
   final VoidCallback onAccount;
@@ -55,6 +59,10 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(color: AppConfig.accentColor),
         ),
         actions: [
+          IconButton(
+            onPressed: _openSearch,
+            icon: const Icon(Icons.search),
+          ),
           IconButton(
             onPressed: _openList,
             icon: const Icon(Icons.bookmarks),
@@ -146,6 +154,19 @@ class _HomeScreenState extends State<HomeScreen> {
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchScreen(
+          api: widget.searchApi,
+          seriesApi: widget.seriesApi,
+          pointsApi: widget.pointsApi,
+          listApi: widget.listApi,
+        ),
+      ),
+    );
   }
 
   void _openList() {
