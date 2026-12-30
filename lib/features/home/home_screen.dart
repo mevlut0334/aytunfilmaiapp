@@ -1,12 +1,15 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
+import '../../core/texts.dart';
 import '../category/category_api.dart';
 import '../category/category_screen.dart';
 import '../list/list_api.dart';
 import '../list/list_screen.dart';
+import '../points/ad_dialog.dart';
 import '../points/points_api.dart';
 import '../search/search_api.dart';
 import '../search/search_screen.dart';
@@ -49,6 +52,9 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.categoryApi.categories(),
   ).wait;
 
+  /// Puan penceresi açılırken ikinci dokunuş ikinci pencere açmasın.
+  bool _openingPoints = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -59,6 +65,10 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(color: AppConfig.accentColor),
         ),
         actions: [
+          IconButton(
+            onPressed: _openPoints,
+            icon: const Icon(Icons.monetization_on),
+          ),
           IconButton(
             onPressed: _openSearch,
             icon: const Icon(Icons.search),
@@ -153,6 +163,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  /// Bakiyeyi gösterir; izleyici isterse reklam izleyip puan biriktirir.
+  Future<void> _openPoints() async {
+    if (_openingPoints) return;
+    _openingPoints = true;
+
+    try {
+      final points = await widget.pointsApi.fetch();
+
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => AdDialog(api: widget.pointsApi, points: points),
+        );
+      }
+    } on DioException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Texts.get('points.failed'))),
+        );
+      }
+    } finally {
+      _openingPoints = false;
     }
   }
 
