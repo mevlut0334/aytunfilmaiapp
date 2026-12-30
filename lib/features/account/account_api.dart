@@ -41,6 +41,49 @@ class AccountApi {
     return _signInAsGuest();
   }
 
+  /// Misafir kaydı hesaba dönüşür; token aynı kalır.
+  Future<Viewer> register(String email, String password) async {
+    final response = await _api.dio.post(
+      '/viewer/register',
+      data: {'email': email, 'password': password},
+    );
+
+    return Viewer.fromJson(response.data['data']['viewer']);
+  }
+
+  /// Mevcut hesaba giriş; misafirin puanı ve listesi hesaba taşınır.
+  Future<Viewer> login(String email, String password) async {
+    final response = await _api.dio.post(
+      '/viewer/login',
+      data: {'email': email, 'password': password},
+    );
+    final data = response.data['data'];
+
+    await _storage.saveToken(data['token']);
+
+    return Viewer.fromJson(data['viewer']);
+  }
+
+  /// Çıkıştan sonra yeni bir misafir oturumu açılır.
+  Future<Viewer> logout() => _endSession(() => _api.dio.post('/viewer/logout'));
+
+  /// Hesabı kalıcı olarak siler, sonra misafir oturumu açar.
+  Future<Viewer> deleteAccount() =>
+      _endSession(() => _api.dio.delete('/viewer/account'));
+
+  Future<Viewer> _endSession(Future<Response> Function() request) async {
+    try {
+      await request();
+    } on DioException catch (e) {
+      // Oturum başka cihazdaki girişle zaten kapanmış olabilir.
+      if (e.response?.statusCode != 401) rethrow;
+    }
+
+    await _storage.deleteToken();
+
+    return _signInAsGuest();
+  }
+
   Future<Viewer> _signInAsGuest() async {
     final response = await _api.dio.post(
       '/viewer/guest',

@@ -15,11 +15,15 @@ class HomeScreen extends StatefulWidget {
     required this.api,
     required this.seriesApi,
     required this.pointsApi,
+    required this.onAccount,
   });
 
   final HomeApi api;
   final SeriesApi seriesApi;
   final PointsApi pointsApi;
+
+  /// Hesap ekranını açar.
+  final VoidCallback onAccount;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -39,6 +43,12 @@ class _HomeScreenState extends State<HomeScreen> {
           AppConfig.appName,
           style: TextStyle(color: AppConfig.accentColor),
         ),
+        actions: [
+          IconButton(
+            onPressed: widget.onAccount,
+            icon: const Icon(Icons.person),
+          ),
+        ],
       ),
       body: FutureBuilder<(List<Slide>, List<HomeSection>)>(
         future: _home,

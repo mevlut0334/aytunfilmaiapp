@@ -7,6 +7,7 @@ import 'core/config.dart';
 import 'core/storage.dart';
 import 'core/texts.dart';
 import 'features/account/account_api.dart';
+import 'features/account/account_screen.dart';
 import 'features/home/home_api.dart';
 import 'features/home/home_screen.dart';
 import 'features/points/points_api.dart';
@@ -77,6 +78,18 @@ class _StartScreenState extends State<StartScreen> {
     }
   }
 
+  /// Oturum değiştiyse ana sayfa yeni oturumla baştan yüklenir.
+  Future<void> _openAccount() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AccountScreen(api: _account)),
+    );
+
+    if (changed == true && mounted) {
+      setState(() => _ready = false);
+      await _start();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_ready) {
@@ -84,6 +97,7 @@ class _StartScreenState extends State<StartScreen> {
         api: HomeApi(_api),
         seriesApi: SeriesApi(_api),
         pointsApi: PointsApi(_api),
+        onAccount: _openAccount,
       );
     }
 
