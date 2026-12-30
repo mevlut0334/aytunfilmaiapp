@@ -8,6 +8,7 @@ import 'core/storage.dart';
 import 'core/texts.dart';
 import 'features/account/account_api.dart';
 import 'features/account/account_screen.dart';
+import 'features/category/category_api.dart';
 import 'features/home/home_api.dart';
 import 'features/home/home_screen.dart';
 import 'features/list/list_api.dart';
@@ -99,6 +100,7 @@ class _StartScreenState extends State<StartScreen> {
         seriesApi: SeriesApi(_api),
         pointsApi: PointsApi(_api),
         listApi: ListApi(_api),
+        categoryApi: CategoryApi(_api),
         onAccount: _openAccount,
       );
     }

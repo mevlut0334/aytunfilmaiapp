@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
+import '../category/category_api.dart';
+import '../category/category_screen.dart';
 import '../list/list_api.dart';
 import '../list/list_screen.dart';
 import '../points/points_api.dart';
@@ -18,6 +20,7 @@ class HomeScreen extends StatefulWidget {
     required this.seriesApi,
     required this.pointsApi,
     required this.listApi,
+    required this.categoryApi,
     required this.onAccount,
   });
 
@@ -25,6 +28,7 @@ class HomeScreen extends StatefulWidget {
   final SeriesApi seriesApi;
   final PointsApi pointsApi;
   final ListApi listApi;
+  final CategoryApi categoryApi;
 
   /// Hesap ekranını açar.
   final VoidCallback onAccount;
@@ -34,9 +38,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// Slaytlar ve satırlar aynı anda istenir.
-  late final Future<(List<Slide>, List<HomeSection>)> _home =
-      (widget.api.slides(), widget.api.sections()).wait;
+  /// Slaytlar, satırlar ve kategoriler aynı anda istenir.
+  late final Future<(List<Slide>, List<HomeSection>, List<Category>)> _home = (
+    widget.api.slides(),
+    widget.api.sections(),
+    widget.categoryApi.categories(),
+  ).wait;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<(List<Slide>, List<HomeSection>)>(
+      body: FutureBuilder<(List<Slide>, List<HomeSection>, List<Category>)>(
         future: _home,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -71,11 +78,12 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }
 
-          final (slides, sections) = snapshot.data!;
+          final (slides, sections, categories) = snapshot.data!;
 
           return ListView(
             children: [
               if (slides.isNotEmpty) _slider(slides),
+              if (categories.isNotEmpty) _categories(categories),
               ...sections.map(_section),
             ],
           );
@@ -111,6 +119,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Yan yana kategori düğmeleri; sığmazsa yana kaydırılır.
+  Widget _categories(List<Category> categories) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          for (final category in categories)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ActionChip(
+                label: Text(category.name ?? ''),
+                onPressed: () => _openCategory(category),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// Linki telefonun tarayıcısında ya da ilgili uygulamada açar.
   Future<void> _openLink(String link) async {
     final uri = Uri.tryParse(link);
@@ -127,6 +155,20 @@ class _HomeScreenState extends State<HomeScreen> {
           api: widget.listApi,
           seriesApi: widget.seriesApi,
           pointsApi: widget.pointsApi,
+        ),
+      ),
+    );
+  }
+
+  void _openCategory(Category category) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CategoryScreen(
+          category: category,
+          api: widget.categoryApi,
+          seriesApi: widget.seriesApi,
+          pointsApi: widget.pointsApi,
+          listApi: widget.listApi,
         ),
       ),
     );
