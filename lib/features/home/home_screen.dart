@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
-import '../../core/texts.dart';
+import '../list/list_api.dart';
+import '../list/list_screen.dart';
 import '../points/points_api.dart';
 import '../series/series_api.dart';
 import '../series/series_screen.dart';
 import 'home_api.dart';
+import 'series_poster.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -15,12 +17,14 @@ class HomeScreen extends StatefulWidget {
     required this.api,
     required this.seriesApi,
     required this.pointsApi,
+    required this.listApi,
     required this.onAccount,
   });
 
   final HomeApi api;
   final SeriesApi seriesApi;
   final PointsApi pointsApi;
+  final ListApi listApi;
 
   /// Hesap ekranını açar.
   final VoidCallback onAccount;
@@ -44,6 +48,10 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(color: AppConfig.accentColor),
         ),
         actions: [
+          IconButton(
+            onPressed: _openList,
+            icon: const Icon(Icons.bookmarks),
+          ),
           IconButton(
             onPressed: widget.onAccount,
             icon: const Icon(Icons.person),
@@ -112,12 +120,25 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openList() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ListScreen(
+          api: widget.listApi,
+          seriesApi: widget.seriesApi,
+          pointsApi: widget.pointsApi,
+        ),
+      ),
+    );
+  }
+
   void _openSeries(int id) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SeriesScreen(
           api: widget.seriesApi,
           pointsApi: widget.pointsApi,
+          listApi: widget.listApi,
           seriesId: id,
         ),
       ),
@@ -145,71 +166,11 @@ class _HomeScreenState extends State<HomeScreen> {
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (_, index) => GestureDetector(
               onTap: () => _openSeries(section.series[index].id),
-              child: _poster(section.series[index]),
+              child: SeriesPoster(series: section.series[index]),
             ),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _poster(Series series) {
-    return SizedBox(
-      width: 130,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: 130,
-              height: 195,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (series.posterUrl != null)
-                    CachedNetworkImage(
-                      imageUrl: series.posterUrl!,
-                      fit: BoxFit.cover,
-                    )
-                  else
-                    const ColoredBox(color: Colors.white12),
-                  if (series.isNew) _newBadge(),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            series.title ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _newBadge() {
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: ColoredBox(
-        color: AppConfig.accentColor,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(
-            Texts.get('series.new_badge'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppConfig.backgroundColor,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

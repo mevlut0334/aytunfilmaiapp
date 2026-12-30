@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/config.dart';
 import '../../core/texts.dart';
+import '../list/list_api.dart';
 import '../points/ad_dialog.dart';
 import '../points/points_api.dart';
 import 'player_screen.dart';
@@ -14,11 +15,13 @@ class SeriesScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.pointsApi,
+    required this.listApi,
     required this.seriesId,
   });
 
   final SeriesApi api;
   final PointsApi pointsApi;
+  final ListApi listApi;
   final int seriesId;
 
   @override
@@ -33,6 +36,56 @@ class _SeriesScreenState extends State<SeriesScreen> {
 
   /// Bölüm açılırken ikinci dokunuş ikinci kez puan düşürmesin.
   bool _opening = false;
+
+  /// Dizi listede mi? Cevap gelene kadar null, düğme görünmez.
+  bool? _inList;
+
+  /// İstek sürerken düğmeye tekrar basılamasın.
+  bool _savingList = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInList();
+  }
+
+  Future<void> _loadInList() async {
+    try {
+      final inList = await widget.listApi.contains(widget.seriesId);
+
+      if (mounted) {
+        setState(() => _inList = inList);
+      }
+    } on DioException {
+      // Sorulamazsa düğme gizli kalır, dizi yine izlenebilir.
+    }
+  }
+
+  Future<void> _toggleList() async {
+    final inList = _inList!;
+
+    setState(() => _savingList = true);
+
+    try {
+      if (inList) {
+        await widget.listApi.remove(widget.seriesId);
+      } else {
+        await widget.listApi.add(widget.seriesId);
+      }
+
+      _inList = !inList;
+    } on DioException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Texts.get('list.failed'))),
+        );
+      }
+    }
+
+    if (mounted) {
+      setState(() => _savingList = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +190,10 @@ class _SeriesScreenState extends State<SeriesScreen> {
                 series.description ?? '',
                 style: const TextStyle(color: Colors.white70),
               ),
+              if (_inList != null) ...[
+                const SizedBox(height: 12),
+                _listButton(),
+              ],
             ],
           ),
         ),
@@ -146,6 +203,17 @@ class _SeriesScreenState extends State<SeriesScreen> {
           ...series.seasons[_selected].episodes.map(_episode),
         ],
       ],
+    );
+  }
+
+  Widget _listButton() {
+    final inList = _inList!;
+
+    return OutlinedButton.icon(
+      onPressed: _savingList ? null : _toggleList,
+      style: OutlinedButton.styleFrom(foregroundColor: AppConfig.accentColor),
+      icon: Icon(inList ? Icons.check : Icons.add),
+      label: Text(Texts.get(inList ? 'list.added' : 'list.add')),
     );
   }
 
