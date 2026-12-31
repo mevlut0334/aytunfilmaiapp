@@ -11,6 +11,8 @@ import 'features/account/account_screen.dart';
 import 'features/category/category_api.dart';
 import 'features/home/home_api.dart';
 import 'features/home/home_screen.dart';
+import 'features/language/language_api.dart';
+import 'features/language/language_screen.dart';
 import 'features/list/list_api.dart';
 import 'features/points/points_api.dart';
 import 'features/search/search_api.dart';
@@ -87,10 +89,29 @@ class _StartScreenState extends State<StartScreen> {
       MaterialPageRoute(builder: (_) => AccountScreen(api: _account)),
     );
 
-    if (changed == true && mounted) {
-      setState(() => _ready = false);
-      await _start();
+    if (changed == true) {
+      await _reload();
     }
+  }
+
+  /// Dil değiştiyse metinler ve ana sayfa yeni dilde yüklenir.
+  Future<void> _openLanguage() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => LanguageScreen(api: LanguageApi(_api)),
+      ),
+    );
+
+    if (changed == true) {
+      await _reload();
+    }
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) return;
+
+    setState(() => _ready = false);
+    await _start();
   }
 
   @override
@@ -104,6 +125,7 @@ class _StartScreenState extends State<StartScreen> {
         categoryApi: CategoryApi(_api),
         searchApi: SearchApi(_api),
         onAccount: _openAccount,
+        onLanguage: _openLanguage,
       );
     }
 

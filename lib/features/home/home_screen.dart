@@ -9,6 +9,7 @@ import '../category/category_api.dart';
 import '../category/category_screen.dart';
 import '../list/list_api.dart';
 import '../list/list_screen.dart';
+import '../menu/app_menu.dart';
 import '../points/ad_dialog.dart';
 import '../points/points_api.dart';
 import '../search/search_api.dart';
@@ -28,6 +29,7 @@ class HomeScreen extends StatefulWidget {
     required this.categoryApi,
     required this.searchApi,
     required this.onAccount,
+    required this.onLanguage,
   });
 
   final HomeApi api;
@@ -39,6 +41,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Hesap ekranını açar.
   final VoidCallback onAccount;
+
+  /// Dil ekranını açar.
+  final VoidCallback onLanguage;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -58,12 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppMenu(onLanguage: widget.onLanguage),
       appBar: AppBar(
         backgroundColor: AppConfig.backgroundColor,
-        title: Text(
-          AppConfig.appName,
-          style: TextStyle(color: AppConfig.accentColor),
-        ),
         actions: [
           IconButton(
             onPressed: _openPoints,
@@ -100,39 +102,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
           return ListView(
             children: [
-              if (slides.isNotEmpty) _slider(slides),
+              if (slides.isNotEmpty) _Slider(slides: slides, onTap: _openLink),
               if (categories.isNotEmpty) _categories(categories),
               ...sections.map(_section),
             ],
           );
         },
-      ),
-    );
-  }
-
-  /// Yana kaydırılan reklam görselleri.
-  Widget _slider(List<Slide> slides) {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: PageView.builder(
-        itemCount: slides.length,
-        itemBuilder: (_, index) => _slide(slides[index]),
-      ),
-    );
-  }
-
-  Widget _slide(Slide slide) {
-    return GestureDetector(
-      onTap: () => _openLink(slide.linkUrl),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: CachedNetworkImage(
-            imageUrl: slide.imageUrl,
-            fit: BoxFit.cover,
-          ),
-        ),
       ),
     );
   }
@@ -270,6 +245,87 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Yana kaydırılan reklam görselleri ve altındaki noktalar.
+class _Slider extends StatefulWidget {
+  const _Slider({required this.slides, required this.onTap});
+
+  final List<Slide> slides;
+  final void Function(String link) onTap;
+
+  @override
+  State<_Slider> createState() => _SliderState();
+}
+
+class _SliderState extends State<_Slider> {
+  /// Birden fazla slayt varsa komşu slaytın kenarı görünür.
+  late final _controller = PageController(
+    viewportFraction: widget.slides.length > 1 ? 0.9 : 1,
+  );
+
+  int _current = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final many = widget.slides.length > 1;
+
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.slides.length,
+            onPageChanged: (index) => setState(() => _current = index),
+            itemBuilder: (_, index) => _slide(widget.slides[index], many),
+          ),
+        ),
+        if (many)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < widget.slides.length; i++) _dot(i == _current),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _slide(Slide slide, bool many) {
+    return GestureDetector(
+      onTap: () => widget.onTap(slide.linkUrl),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: many ? 4 : 16, vertical: 8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: CachedNetworkImage(
+            imageUrl: slide.imageUrl,
+            fit: BoxFit.cover,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Açık slaytın noktası daha uzun ve vurgu rengindedir.
+  Widget _dot(bool active) {
+    return Container(
+      width: active ? 18 : 8,
+      height: 8,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: active ? AppConfig.accentColor : Colors.white38,
+        borderRadius: BorderRadius.circular(4),
+      ),
     );
   }
 }
