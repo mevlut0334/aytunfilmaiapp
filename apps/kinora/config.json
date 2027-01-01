@@ -9,9 +9,9 @@
   "ADMOB_APP_ID_IOS": "ca-app-pub-3940256099942544~1458002511",
   "SUBSCRIPTION_PRODUCT_ID_ANDROID": "",
   "SUBSCRIPTION_PRODUCT_ID_IOS": "",
-  "CONTACT_URL": "https://example.com/iletisim",
-  "PRIVACY_URL": "https://example.com/gizlilik",
-  "TERMS_URL": "https://example.com/kosullar",
+  "CONTACT_URL": "https://kinorafilmai.com/iletisim",
+  "PRIVACY_URL": "https://kinorafilmai.com/gizlilik-politikasi",
+  "TERMS_URL": "https://kinorafilmai.com/kullanim-kosullari",
   "SHARE_URL_ANDROID": "https://play.google.com/store/apps/details?id=com.kinorafilmai.kinora",
   "SHARE_URL_IOS": ""
 }
