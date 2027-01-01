@@ -1,7 +1,7 @@
 {
   "APP_SLUG": "kinora",
   "APP_NAME": "Kinora",
-  "PACKAGE_ID": "com.aytunfilmai.kinora",
+  "PACKAGE_ID": "com.kinorafilmai.kinora",
   "API_URL": "http://127.0.0.1:8080",
   "COLOR_BACKGROUND": "0F172A",
   "COLOR_ACCENT": "D4A017",
@@ -12,6 +12,6 @@
   "CONTACT_URL": "https://example.com/iletisim",
   "PRIVACY_URL": "https://example.com/gizlilik",
   "TERMS_URL": "https://example.com/kosullar",
-  "SHARE_URL_ANDROID": "https://play.google.com/store/apps/details?id=com.aytunfilmai.kinora",
+  "SHARE_URL_ANDROID": "https://play.google.com/store/apps/details?id=com.kinorafilmai.kinora",
   "SHARE_URL_IOS": ""
 }

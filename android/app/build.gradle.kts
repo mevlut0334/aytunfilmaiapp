@@ -17,7 +17,7 @@ val dartDefines: Map<String, String> =
         ?: emptyMap()
 
 android {
-    namespace = "com.aytunfilmai.kinora"
+    namespace = "com.kinorafilmai.kinora"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -28,7 +28,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.aytunfilmai.kinora"
+        applicationId = "com.kinorafilmai.kinora"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
