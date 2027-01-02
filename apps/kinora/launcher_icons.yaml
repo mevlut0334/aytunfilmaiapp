@@ -1,0 +1,7 @@
+flutter_launcher_icons:
+  image_path: "apps/kinora/icon.png"
+  android: true
+  ios: true
+  adaptive_icon_background: "#050E35"
+  adaptive_icon_foreground: "apps/kinora/icon.png"
+  adaptive_icon_foreground_inset: 16
