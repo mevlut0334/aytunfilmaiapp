@@ -19,6 +19,10 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _passwordRepeat = TextEditingController();
+
+  /// "Kayıt ol" düğmesine basılınca şifre tekrar alanı açılır.
+  bool _registering = false;
 
   Viewer? _viewer;
 
@@ -38,6 +42,7 @@ class _AccountScreenState extends State<AccountScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _passwordRepeat.dispose();
     super.dispose();
   }
 
@@ -89,12 +94,30 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   void _submit({required bool isRegister}) {
+    // İlk basışta yalnızca tekrar alanı açılır, giriş düğmesi alanı kapatır.
+    if (isRegister != _registering) {
+      setState(() {
+        _registering = isRegister;
+        _error = null;
+        _passwordRepeat.clear();
+      });
+
+      if (isRegister) {
+        return;
+      }
+    }
+
     final email = _email.text.trim();
     final password = _password.text;
     final minLength = isRegister ? 8 : 1;
 
     if (!email.contains('@') || password.length < minLength) {
       setState(() => _error = 'account.invalid_input');
+      return;
+    }
+
+    if (isRegister && password != _passwordRepeat.text) {
+      setState(() => _error = 'account.password_mismatch');
       return;
     }
 
@@ -184,6 +207,18 @@ class _AccountScreenState extends State<AccountScreen> {
           counterText: '',
         ),
       ),
+      if (_registering) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _passwordRepeat,
+          obscureText: true,
+          maxLength: 72,
+          decoration: InputDecoration(
+            labelText: Texts.get('account.password_repeat'),
+            counterText: '',
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       FilledButton(
         style: FilledButton.styleFrom(
