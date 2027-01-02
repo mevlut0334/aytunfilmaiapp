@@ -29,6 +29,7 @@ class HomeScreen extends StatefulWidget {
     required this.categoryApi,
     required this.searchApi,
     required this.onAccount,
+    required this.onSubscription,
     required this.onLanguage,
   });
 
@@ -41,6 +42,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Hesap ekranını açar.
   final VoidCallback onAccount;
+
+  /// Abonelik ekranını açar.
+  final VoidCallback onSubscription;
 
   /// Dil ekranını açar.
   final VoidCallback onLanguage;
@@ -63,7 +67,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: AppMenu(onLanguage: widget.onLanguage),
+      drawer: AppMenu(
+        onSubscription: widget.onSubscription,
+        onLanguage: widget.onLanguage,
+      ),
       appBar: AppBar(
         backgroundColor: AppConfig.backgroundColor,
         actions: [

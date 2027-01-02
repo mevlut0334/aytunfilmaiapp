@@ -4,11 +4,17 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/texts.dart';
-import '../subscription/subscription_screen.dart';
 
 /// Ana sayfada soldan açılan menü.
 class AppMenu extends StatelessWidget {
-  const AppMenu({super.key, required this.onLanguage});
+  const AppMenu({
+    super.key,
+    required this.onSubscription,
+    required this.onLanguage,
+  });
+
+  /// Abonelik ekranını açar.
+  final VoidCallback onSubscription;
 
   /// Dil ekranını açar.
   final VoidCallback onLanguage;
@@ -26,7 +32,11 @@ class AppMenu extends StatelessWidget {
                 color: AppConfig.accentColor,
               ),
               title: Text(Texts.get('menu.subscription')),
-              onTap: () => _openSubscription(context),
+              onTap: () {
+                // Geri dönünce menü açık kalmasın.
+                Navigator.of(context).pop();
+                onSubscription();
+              },
             ),
             ListTile(
               leading: const Icon(Icons.language),
@@ -92,16 +102,6 @@ class AppMenu extends StatelessWidget {
         text: '${AppConfig.appName}\n${AppConfig.shareUrl}',
         sharePositionOrigin: origin,
       ),
-    );
-  }
-
-  void _openSubscription(BuildContext context) {
-    final navigator = Navigator.of(context);
-
-    // Geri dönünce menü açık kalmasın.
-    navigator.pop();
-    navigator.push(
-      MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
     );
   }
 }

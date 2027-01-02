@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,8 @@ import 'features/list/list_api.dart';
 import 'features/points/points_api.dart';
 import 'features/search/search_api.dart';
 import 'features/series/series_api.dart';
+import 'features/subscription/purchase_service.dart';
+import 'features/subscription/subscription_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,13 +60,21 @@ class _StartScreenState extends State<StartScreen> {
   final _storage = AppStorage();
   late final _api = Api(_storage);
   late final _account = AccountApi(_api, _storage);
+  late final _purchases = PurchaseService(_api);
   bool _ready = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _purchases.start();
     _start();
+  }
+
+  @override
+  void dispose() {
+    _purchases.dispose();
+    super.dispose();
   }
 
   Future<void> _start() async {
@@ -72,6 +84,11 @@ class _StartScreenState extends State<StartScreen> {
       // Kayıtlı dil tercihi cihaz dilinden önce gelir.
       _api.language = viewer.language ?? _api.language;
       await Texts.load(_api);
+
+      // Doğrulaması yarım kalan abonelik varsa tamamlanır; açılışı bekletmez.
+      if (!viewer.isGuest && Platform.isAndroid) {
+        _purchases.restore();
+      }
 
       _ready = true;
     } on DioException catch (e) {
@@ -92,6 +109,18 @@ class _StartScreenState extends State<StartScreen> {
     if (changed == true) {
       await _reload();
     }
+  }
+
+  void _openSubscription() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SubscriptionScreen(
+          purchases: _purchases,
+          account: _account,
+          pointsApi: PointsApi(_api),
+        ),
+      ),
+    );
   }
 
   /// Dil değiştiyse metinler ve ana sayfa yeni dilde yüklenir.
@@ -125,6 +154,7 @@ class _StartScreenState extends State<StartScreen> {
         categoryApi: CategoryApi(_api),
         searchApi: SearchApi(_api),
         onAccount: _openAccount,
+        onSubscription: _openSubscription,
         onLanguage: _openLanguage,
       );
     }
